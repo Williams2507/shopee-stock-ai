@@ -209,6 +209,32 @@ export class ShopeeShopClient {
     }
   }
 
+  /** Envio multipart (ex.: /api/v2/media_space/upload_image). */
+  async upload<T = any>(path: string, form: FormData): Promise<T> {
+    const accessToken = await this.loadToken();
+    const ts = now();
+    const shopId = this.shop.shopee_shop_id;
+    const s = sign(`${partnerId()}${path}${ts}${accessToken}${shopId}`);
+    const qs = toQuery({ partner_id: partnerId(), timestamp: ts, access_token: accessToken, shop_id: shopId, sign: s });
+    const res = await fetch(`${HOST}${path}?${qs}`, { method: "POST", body: form, cache: "no-store" });
+    try {
+      return await parse(res);
+    } catch (e) {
+      // algumas contas tratam upload_image como API pública (sem token/loja)
+      if (e instanceof ShopeeError && /sign|access_token|shop/i.test(e.code + e.message)) {
+        const ts2 = now();
+        const s2 = sign(`${partnerId()}${path}${ts2}`);
+        const res2 = await fetch(`${HOST}${path}?${toQuery({ partner_id: partnerId(), timestamp: ts2, sign: s2 })}`, {
+          method: "POST",
+          body: form,
+          cache: "no-store",
+        });
+        return parse(res2);
+      }
+      throw e;
+    }
+  }
+
   get<T = any>(path: string, params?: Params) {
     return this.call<T>("GET", path, params);
   }
@@ -246,4 +272,9 @@ export function chunk<T>(arr: T[], size: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
   return out;
+}
+
+/** true quando o app aponta para o ambiente de teste da Shopee. */
+export function isSandbox(): boolean {
+  return /sandbox|test-stable|uat/i.test(HOST);
 }

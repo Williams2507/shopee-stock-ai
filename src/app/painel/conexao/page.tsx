@@ -3,6 +3,8 @@ import { getContext } from "@/lib/shop";
 import { Notice } from "@/components/Card";
 import { hhmm, timeAgo } from "@/lib/format";
 import { SyncPanel } from "./SyncPanel";
+import { SeedButton } from "./SeedButton";
+import { isSandbox } from "@/lib/shopee/client";
 import { disconnectShop } from "./actions";
 
 export const metadata = { title: "Conexão Shopee" };
@@ -185,6 +187,8 @@ export default async function ConnectionPage({ searchParams }: { searchParams: {
           </div>
         </section>
       ) : null}
+
+      {shop && isSandbox() ? <SeedButton shopId={shop.id} /> : null}
 
       {shops.length > 1 ? <p className="text-xs text-ink-3">{shops.length} lojas conectadas nesta conta. Troque a loja ativa no menu lateral.</p> : null}
     </>
